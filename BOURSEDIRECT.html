@@ -94,6 +94,7 @@ const TVS={PA:"EURONEXT",BR:"EURONEXT",AS:"EURONEXT",LS:"EURONEXT",DE:"XETR",F:"
 function tv(p){const y=S.map[p.isin]||(live[p.isin]&&live[p.isin].s);let t=y?y.split(".")[0]:p.isin,x=y&&y.includes(".")?TVS[y.split(".").pop()]:TVX[p.mic];
   if(p.crypto){t=p.isin+"EUR";x="BITSTAMP"}return"https://fr.tradingview.com/chart/?symbol="+encodeURIComponent(x?x+":"+t:t)}
 async function sym(p){if(S.map[p.isin])return S.map[p.isin];
+  if(p.tk&&!/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(p.tk))return p.tk;
   const j=await gj("https://query2.finance.yahoo.com/v1/finance/search?quotesCount=10&newsCount=0&q="+p.isin);
   const q=(j&&j.quotes||[]).filter(x=>x.symbol);if(!q.length)return null;
   const want=SUF[p.mic]||(/^(XNYS|XNAS)$/.test(p.mic)?"":null);
@@ -162,6 +163,14 @@ async function ghSync(){const c=ghc();if(!c.repo||!c.tok)return false;const H={A
   try{const r=await fetch(`https://api.github.com/repos/${c.repo}/contents/BOURSEDIRECT`,{headers:H,cache:"no-store"});
     if(!r.ok){st("✖ GitHub : "+(r.status==404?"dossier BOURSEDIRECT ou dépôt introuvable":r.status==401?"clé invalide ou expirée":"erreur "+r.status));return false}
     let L=(await r.json()).filter(x=>x.type=="file");
+    const J=L.find(x=>x.name=="portefeuille.json");
+    if(J){if(J.sha==S.ghsig){st("GitHub : déjà à jour");refresh();return true}
+      const d=await(await fetch(J.url,{headers:{...H,Accept:"application/vnd.github.raw"},cache:"no-store"})).json();
+      const acc={},lab={"PEA Bourse Direct":"PEA","CTO Bourse Direct":"CTO","PME Bourse Direct":"PME"};
+      Object.entries(d.comptes).filter(([c])=>/bourse direct/i.test(c)).forEach(([c,v])=>{
+        acc[c]={id:c,label:(S.acc[c]&&S.acc[c].label)||lab[c]||c,date:(d.maj_cours||d.genere).slice(0,10),cash:v.cash,
+          pos:v.pos.map(x=>({name:x.name,isin:x.isin,tk:x.tk,qty:x.qty,pru:x.pru,price:x.price,fxf:1,val:x.price!=null?x.qty*x.price:null,chg:null}))}});
+      S.acc=acc;S.ghsig=J.sha;save();render();refresh();return true}
     if("BOURSEDIRECT"=="BOURSEDIRECT"){const b={};L.filter(x=>/\.xlsx$/i.test(x.name)).forEach(x=>{const id=(x.name.match(/(\d{8,})/)||[,x.name])[1];if(!b[id]||bdDate(x.name)>bdDate(b[id].name))b[id]=x});L=Object.values(b)}
     else{const last=re=>L.filter(x=>re.test(x.name)).sort((a,b)=>a.name<b.name?1:-1)[0];L=[last(/\.csv$/i),last(/\.pdf$/i)].filter(Boolean)}
     if(!L.length){st("Aucun fichier dans BOURSEDIRECT/");return false}
