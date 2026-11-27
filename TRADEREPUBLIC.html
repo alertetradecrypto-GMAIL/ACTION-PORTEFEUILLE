@@ -108,7 +108,8 @@ async function parseTR(file){if(/\.csv$/i.test(file.name))return parseTRcsv(file
 }
 
 /* ---------- LIVE QUOTES ---------- */
-const WK=()=>{try{return(JSON.parse(localStorage.getItem("gh_cfg"))||{}).wk}catch(e){}};
+const WK0="https://relais-bourse.alertetradecrypto.workers.dev";
+const WK=()=>{try{return(JSON.parse(localStorage.getItem("gh_cfg"))||{}).wk||WK0}catch(e){return WK0}};
 const PROX=[u=>WK()?WK().replace(/\/$/,"")+"/?u="+encodeURIComponent(u):u,u=>u,u=>"https://corsproxy.io/?url="+encodeURIComponent(u),u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u)];
 let pIdx=+(localStorage.getItem("pidx")||0);
 async function gj(u){for(let k=0;k<PROX.length;k++){const i=(pIdx+k)%PROX.length;
